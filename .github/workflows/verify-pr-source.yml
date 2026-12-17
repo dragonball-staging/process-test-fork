@@ -1,0 +1,30 @@
+name: Verify Internal PR Source
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened]
+
+jobs:
+  check-staging-fork:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ensure internal team PRs come from scanned staging fork
+        env:
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          REQUIRED_FORK: "dragonball-staging/process-test-fork"
+          # Space-separated GitHub usernames of internal team members
+          INTERNAL_MEMBERS: "studychao"
+        run: |
+          echo "PR Author: ${PR_AUTHOR}, Head Repo: ${HEAD_REPO}"
+          for member in ${INTERNAL_MEMBERS}; do
+            if [ "${PR_AUTHOR}" = "${member}" ]; then
+              if [ "${HEAD_REPO}" != "${REQUIRED_FORK}" ]; then
+                echo "::error::Internal member (${PR_AUTHOR}) must submit PRs from ${REQUIRED_FORK} (via internal Aone scan pipeline), got ${HEAD_REPO}."
+                exit 1
+              fi
+              echo "Verified: internal member PR originated from ${REQUIRED_FORK}."
+              exit 0
+            fi
+          done
+          echo "External community contributor PR; skipping staging fork requirement."

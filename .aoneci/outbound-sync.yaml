@@ -1,0 +1,24 @@
+name: Outbound Scan and Sync to Staging Fork
+
+triggers:
+  push:
+    branches:
+      - '*'
+
+jobs:
+  scan-and-sync-fork:
+    name: Pre-outbound check and push to GitHub staging fork
+    image: alios-8u
+    runs-on: [aone-hosted, amd64, 4-16Gi]
+    steps:
+      - uses: checkout
+      - name: Run pre-outbound scan and sync branch to staging fork
+        envs:
+          UPSTREAM_REPO: dragonball-staging/upstream-test
+          STAGING_FORK_REPO: dragonball-staging/process-test-fork
+          BASE_BRANCH: main
+          GH_APP_ID: ${{ secrets.GH_APP_ID }}
+          GH_APP_INSTALLATION_ID: ${{ secrets.GH_APP_INSTALLATION_ID }}
+          GH_APP_PRIVATE_KEY: ${{ secrets.GH_APP_PRIVATE_KEY }}
+        run: |
+          python3 ci/outbound_sync.py
